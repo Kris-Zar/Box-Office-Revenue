@@ -15,9 +15,8 @@ A machine learning project that predicts the **domestic box office revenue** of 
 ```
 box-office-revenue-prediction/
 │
-├── Box_Office_Revenue.ipynb   # Main Jupyter Notebook
+├── Box Office Revenue.ipynb   # Main Jupyter Notebook
 ├── boxoffice.csv              # Input dataset (movie records)
-├── LICENSE                    # MIT License
 └── README.md                  # Project documentation
 ```
 
@@ -38,9 +37,9 @@ The dataset (`boxoffice.csv`) contains movie-level records with financial and ca
 | `release_days` | Number of days in release |
 | `MPAA` | Film rating (G, PG, PG-13, R, etc.) |
 | `genres` | Pipe-separated genre tags |
-| `budget` | Production budget *(dropped due to missing values)* |
+| `budget` | Production budget *(dropped by the notebook)* |
 
-> **Note:** `world_revenue`, `opening_revenue`, and `budget` are removed during preprocessing to avoid leakage and high missingness.
+> **Note:** `world_revenue`, `opening_revenue`, and `budget` are removed during preprocessing. The first two carry obvious revenue leakage risk; the saved missingness table reports no nulls in `budget`.
 
 ---
 
@@ -51,7 +50,7 @@ The dataset (`boxoffice.csv`) contains movie-level records with financial and ca
 
 ### 2. Column Removal
 - `world_revenue` and `opening_revenue` dropped (leakage risk)
-- `budget` dropped due to excessive missing values
+- `budget` is dropped; the saved missingness table does not establish that high missingness was the reason
 
 ### 3. Missing Value Handling
 - `MPAA` and `genres`: filled with column **mode**
@@ -73,8 +72,8 @@ The dataset (`boxoffice.csv`) contains movie-level records with financial and ca
 
 ### 7. Genre Encoding
 - `genres` column vectorized using `CountVectorizer` (bag-of-words)
-- Each genre becomes a binary column
-- Sparse genres (present in < 5% of rows) automatically dropped
+- Each token becomes a count feature (not an explicitly binary indicator)
+- A conditional pruning step checks columns from `action` to `western`; the saved run removed zero columns
 
 ### 8. Categorical Encoding
 - `distributor` and `MPAA` encoded using `LabelEncoder`
@@ -89,7 +88,7 @@ The dataset (`boxoffice.csv`) contains movie-level records with financial and ca
 
 ### 11. Model Training
 - **Algorithm:** `XGBRegressor`
-- **Max Depth:** 3
+- **Max Depth:** intended to be 3, but `max_dapth` is misspelled; the saved model reports `max_depth=None`
 - **Learning Rate:** 0.1
 - **Estimators:** 500
 - **Random State:** 42
@@ -122,19 +121,21 @@ The dataset (`boxoffice.csv`) contains movie-level records with financial and ca
 ### Prerequisites
 
 ```bash
-pip install pandas numpy matplotlib seaborn scikit-learn xgboost
+python -m pip install notebook pandas numpy matplotlib seaborn scikit-learn xgboost
 ```
 
 ### Run the Notebook
 
+Open from the repository root. Update the dataset path below before running cells in order.
+
 ```bash
-jupyter notebook Box_Office_Revenue.ipynb
+jupyter notebook "Box Office Revenue.ipynb"
 ```
 
 > **Note:** Update the hardcoded dataset path in the notebook to a relative path:
 > ```python
 > # Change this:
-> df = pd.read_csv('C:\\Study content\\ML\\DATASETS\\boxoffice.csv', encoding='latin-1')
+> df = pd.read_csv('C:\\Study content\\ML\\DATASETS\\\\boxoffice.csv', encoding='latin-1')
 >
 > # To this:
 > df = pd.read_csv('boxoffice.csv', encoding='latin-1')
@@ -144,11 +145,9 @@ jupyter notebook Box_Office_Revenue.ipynb
 
 ## 📈 Results
 
-The model reports:
-- **Training MAE** — error on the training set (log₁₀ scale)
-- **Validation MAE** — error on the held-out validation set (log₁₀ scale)
+The saved notebook reports training MAE **0.1421** and held-out validation MAE **0.6250**, both on the log₁₀ revenue scale (2,424 training and 270 validation rows). These are historical outputs, not a new run or dollar errors.
 
-Lower MAE indicates better revenue prediction accuracy.
+**Limitations:** The gap between training and validation errors suggests overfitting. Genre vocabulary, mode filling and categorical encodings are learned before the split. The model uses `release_days`, which may not be known before a film is released; it is not validated for pre-release forecasts. The misspelled depth parameter means the saved run does not establish depth 3. Move learned preprocessing after the split and rerun evaluation before comparing models.
 
 ---
 
@@ -164,6 +163,6 @@ Lower MAE indicates better revenue prediction accuracy.
 
 ---
 
-## 📄 License
+## Scope
 
-This project is for learning purposes only.
+This project is a learning experiment, not a validated forecasting service.
