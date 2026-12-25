@@ -126,20 +126,14 @@ python -m pip install notebook pandas numpy matplotlib seaborn scikit-learn xgbo
 
 ### Run the Notebook
 
-Open from the repository root. Update the dataset path below before running cells in order.
+Clone the repository and open the notebook from its root directory. The loading cell reads the included `boxoffice.csv` using Latin-1 encoding and reports the expected path if the file is missing. Run the cells in order.
 
 ```bash
+git clone https://github.com/Kris-Zar/Box-Office-Revenue.git
+cd Box-Office-Revenue
 jupyter notebook "Box Office Revenue.ipynb"
 ```
 
-> **Note:** Update the hardcoded dataset path in the notebook to a relative path:
-> ```python
-> # Change this:
-> df = pd.read_csv('C:\\Study content\\ML\\DATASETS\\\\boxoffice.csv', encoding='latin-1')
->
-> # To this:
-> df = pd.read_csv('boxoffice.csv', encoding='latin-1')
-> ```
 
 ---
 
