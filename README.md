@@ -57,8 +57,8 @@ The dataset (`boxoffice.csv`) contains movie-level records with financial and ca
 - Remaining rows with nulls: dropped via `dropna()`
 
 ### 4. Data Cleaning
-- `domestic_revenue`: currency symbol (`$`) stripped from string values
-- `domestic_revenue`, `opening_theaters`, `release_days`: commas removed and cast to numeric
+- `domestic_revenue`: strip a leading currency symbol only when one is present; retain all digits of already numeric values.
+- `domestic_revenue`, `opening_theaters`, `release_days`: remove comma separators, coerce to numeric, then report and remove rows with non-finite or non-positive values before `log10`.
 
 ### 5. Exploratory Data Analysis (EDA)
 - **MPAA distribution**: count plot
@@ -139,9 +139,9 @@ jupyter notebook "Box Office Revenue.ipynb"
 
 ## 📈 Results
 
-The saved notebook reports training MAE **0.1421** and held-out validation MAE **0.6250**, both on the log₁₀ revenue scale (2,424 training and 270 validation rows). These are historical outputs, not a new run or dollar errors.
+An earlier notebook run reported training MAE **0.1421** and held-out validation MAE **0.6250** on the log₁₀ scale (2,424 training and 270 validation rows). That run unconditionally removed the first character of each revenue value, corrupting plain numeric amounts in the bundled CSV. A parsing fix now preserves numeric values; downstream saved outputs were cleared. Rerun all cells for updated metrics. The historical numbers are not valid estimates of error on the corrected target.
 
-**Limitations:** The gap between training and validation errors suggests overfitting. Genre vocabulary, mode filling and categorical encodings are learned before the split. The model uses `release_days`, which may not be known before a film is released; it is not validated for pre-release forecasts. The misspelled depth parameter means the saved run does not establish depth 3. Move learned preprocessing after the split and rerun evaluation before comparing models.
+**Limitations:** The historical gap suggested overfitting, but the corrected pipeline needs a fresh evaluation. Genre vocabulary, mode filling and categorical encodings are learned before the split. The model uses `release_days`, which may not be known before a film is released; it is not validated for pre-release forecasts. The misspelled depth parameter means the saved run does not establish depth 3. Move learned preprocessing after the split and rerun evaluation before comparing models.
 
 ---
 
