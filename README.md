@@ -6,7 +6,7 @@ A machine learning project that predicts the **domestic box office revenue** of 
 
 ## 📌 Repository Description
 
-> Predicts domestic box office revenue using XGBoost — with genre bag-of-words encoding, log transformation, MPAA/distributor label encoding, and StandardScaler normalization, evaluated via Mean Absolute Error on a 90/10 train-validation split.
+> Predicts domestic box office revenue using XGBoost — with genre bag-of-words encoding, log transformation, train-only one-hot encoding for MPAA/distributor and numeric scaling, evaluated via Mean Absolute Error on a 90/10 train-validation split.
 
 ---
 
@@ -53,7 +53,7 @@ The dataset (`boxoffice.csv`) contains movie-level records with financial and ca
 - `budget` is dropped; the saved missingness table does not establish that high missingness was the reason
 
 ### 3. Missing Value Handling
-- `MPAA` and `genres`: filled with column **mode**
+- Empty or missing `MPAA`, `distributor`, and `genres`: filled with a fixed missing-category marker (no fitted statistic).
 - Remaining rows with nulls: dropped via `dropna()`
 
 ### 4. Data Cleaning
@@ -65,35 +65,29 @@ The dataset (`boxoffice.csv`) contains movie-level records with financial and ca
 - **Mean domestic revenue by MPAA rating**: group aggregation
 - **Distribution plots**: before and after log transformation for key numeric features
 - **Box plots**: outlier inspection for `domestic_revenue`, `opening_theaters`, `release_days`
-- **Correlation heatmap**: highlights features with correlation > 0.8
+- **Correlation heatmap**: correlation among numeric features and target on training rows only
 
 ### 6. Log Transformation
 - `domestic_revenue`, `opening_theaters`, `release_days` transformed using `log10` to reduce right skew
 
-### 7. Genre Encoding
-- `genres` column vectorized using `CountVectorizer` (bag-of-words)
-- Each token becomes a count feature (not an explicitly binary indicator)
-- A conditional pruning step checks columns from `action` to `western`; the saved run removed zero columns
+### 7. Train-validation split
+- 90% training / 10% validation, `random_state=22`.
+- Select distributor, MPAA, genres, opening theaters and release days as inputs; exclude title and target.
 
-### 8. Categorical Encoding
-- `distributor` and `MPAA` encoded using `LabelEncoder`
+### 8. Training-only feature encoding
+- `CountVectorizer` learns a genre vocabulary from training rows; unseen tokens are ignored.
+- `OneHotEncoder(handle_unknown='ignore')` learns distributor and rating categories from training rows, avoiding ordinal label codes.
+- `StandardScaler` fits the two numeric predictors on training rows.
+- A `ColumnTransformer` applies those same fitted transformations to the validation rows, without refitting.
 
-### 9. Train-Validation Split
-- 90% training / 10% validation
-- `random_state=22`
-- `title` and `domestic_revenue` excluded from features
-
-### 10. Feature Scaling
-- `StandardScaler` applied: fit on training set, transform applied to both sets
-
-### 11. Model Training
+### 9. Model Training
 - **Algorithm:** `XGBRegressor`
-- **Max Depth:** intended to be 3, but `max_dapth` is misspelled; the saved model reports `max_depth=None`
+- **Max Depth:** 3 (corrected parameter name)
 - **Learning Rate:** 0.1
 - **Estimators:** 500
 - **Random State:** 42
 
-### 12. Evaluation
+### 10. Evaluation
 | Split | Metric |
 |---|---|
 | Training | Mean Absolute Error (MAE) |
@@ -141,13 +135,12 @@ jupyter notebook "Box Office Revenue.ipynb"
 
 An earlier notebook run reported training MAE **0.1421** and held-out validation MAE **0.6250** on the log₁₀ scale (2,424 training and 270 validation rows). That run unconditionally removed the first character of each revenue value, corrupting plain numeric amounts in the bundled CSV. A parsing fix now preserves numeric values; downstream saved outputs were cleared. Rerun all cells for updated metrics. The historical numbers are not valid estimates of error on the corrected target.
 
-**Limitations:** The historical gap suggested overfitting, but the corrected pipeline needs a fresh evaluation. Genre vocabulary, mode filling and categorical encodings are learned before the split. The model uses `release_days`, which may not be known before a film is released; it is not validated for pre-release forecasts. The misspelled depth parameter means the saved run does not establish depth 3. Move learned preprocessing after the split and rerun evaluation before comparing models.
+**Limitations:** The historical gap suggested overfitting, but the corrected pipeline needs a fresh evaluation. The revised pipeline learns its encodings after the split; no updated XGBoost metrics are claimed. The model uses `release_days`, which may not be known before a film is released; it is not validated for pre-release forecasts. Rerun evaluation before comparing models.
 
 ---
 
 ## 🔮 Possible Improvements
 
-- Fix the typo in `XGBRegressor`: `max_dapth` → `max_depth`
 - Tune hyperparameters using `GridSearchCV` or `Optuna`
 - Add **R² Score** and **RMSE** for additional evaluation perspective
 - Reverse log transformation on predictions for interpretable MAE in dollars
